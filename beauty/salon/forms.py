@@ -1,7 +1,17 @@
+from __future__ import annotations
+
+from typing import Any
+
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.contrib.auth.models import User as DjangoUser
+from django.core.exceptions import ValidationError
 from .models import Booking, User, Master, Service
+from .validators import (
+    validate_future_datetime,
+    validate_master_provides_service,
+    validate_no_double_booking,
+)
 
 
 class CustomUserCreationForm(UserCreationForm):
@@ -18,8 +28,13 @@ class CustomUserCreationForm(UserCreationForm):
             'email': 'Email',
         }
     
-    def clean_email(self):
-        """Валидация email: проверка уникальности"""
+    def clean_email(self) -> str | None:
+        """
+        Валидация email: проверка уникальности.
+
+        Returns:
+            Очищенный email или None.
+        """
         email = self.cleaned_data.get('email')
         if email:
             if User.objects.filter(email=email).exists():
@@ -48,7 +63,16 @@ class CustomUserCreationForm(UserCreationForm):
                 )
         return first_name
     
-    def save(self, commit=True):
+    def save(self, commit: bool = True) -> DjangoUser:
+        """
+        Сохраняет Django-пользователя и создаёт salon.User.
+
+        Args:
+            commit: Сохранять ли в БД сразу.
+
+        Returns:
+            Созданный Django-пользователь.
+        """
         user = super().save(commit=False)
         user.email = self.cleaned_data['email']
         user.first_name = self.cleaned_data['first_name']
@@ -112,22 +136,34 @@ class BookingForm(forms.ModelForm):
         }
     
     def clean_appointment_datetime(self):
-        """Валидация: дата записи должна быть в будущем"""
-        from django.utils import timezone
+        """BL-01: дата записи должна быть в будущем"""
         appointment_datetime = self.cleaned_data.get('appointment_datetime')
-        
         if appointment_datetime:
-            # Если datetime naive (без timezone), делаем его aware
-            if timezone.is_naive(appointment_datetime):
-                appointment_datetime = timezone.make_aware(appointment_datetime)
-            
-            now = timezone.now()
-            # Сравниваем с учетом timezone
-            if appointment_datetime <= now:
-                raise forms.ValidationError(
-                    "Дата и время записи должны быть в будущем. Выберите дату позже текущего момента."
-                )
+            try:
+                return validate_future_datetime(appointment_datetime)
+            except ValidationError as exc:
+                raise forms.ValidationError(exc.messages[0])
         return appointment_datetime
+
+    def clean(self):
+        """BL-02, BL-03: мастер оказывает услугу, нет двойной записи"""
+        cleaned_data = super().clean()
+        master = cleaned_data.get('master')
+        service = cleaned_data.get('service')
+        appointment_datetime = cleaned_data.get('appointment_datetime')
+
+        try:
+            validate_master_provides_service(master, service)
+        except ValidationError as exc:
+            self.add_error('service', exc.messages[0])
+
+        exclude_id = self.instance.pk if self.instance and self.instance.pk else None
+        try:
+            validate_no_double_booking(master, appointment_datetime, exclude_id)
+        except ValidationError as exc:
+            self.add_error('appointment_datetime', exc.messages[0])
+
+        return cleaned_data
 
 
 class BookingStatusUpdateForm(forms.ModelForm):

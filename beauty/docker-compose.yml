@@ -1,17 +1,79 @@
 services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
   web:
     build: .
-    command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --noinput && python manage.py runserver 0.0.0.0:8000"
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py collectstatic --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
     volumes:
       - .:/app
       - static_volume:/app/staticfiles
       - media_volume:/app/media
     ports:
       - "8000:8000"
+    depends_on:
+      - redis
+      - mailhog
     environment:
-      - DEBUG=1
+      DEBUG: "1"
+      ENABLE_SILK: "1"
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-docker}
+      ALLOWED_HOSTS: localhost,127.0.0.1,web
+      EMAIL_HOST: mailhog
+      EMAIL_PORT: "1025"
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      ADMIN_EMAIL: admin@salon.local
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      VK_CLIENT_ID: ${VK_CLIENT_ID:-}
+      VK_CLIENT_SECRET: ${VK_CLIENT_SECRET:-}
+
+  celery_worker:
+    build: .
+    command: celery -A beauty worker -l info
+    volumes:
+      - .:/app
+    depends_on:
+      - redis
+      - mailhog
+      - web
+    environment:
+      DEBUG: "1"
+      EMAIL_HOST: mailhog
+      EMAIL_PORT: "1025"
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      ADMIN_EMAIL: admin@salon.local
+
+  celery_beat:
+    build: .
+    command: celery -A beauty beat -l info
+    volumes:
+      - .:/app
+    depends_on:
+      - redis
+      - celery_worker
+    environment:
+      DEBUG: "1"
+      EMAIL_HOST: mailhog
+      EMAIL_PORT: "1025"
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      ADMIN_EMAIL: admin@salon.local
 
 volumes:
   static_volume:
   media_volume:
-

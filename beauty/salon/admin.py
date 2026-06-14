@@ -120,9 +120,9 @@ class MasterServiceInline(admin.TabularInline):
 class ServiceAdmin(ImportExportModelAdmin):
     """Административная панель для модели Service"""
     resource_class = ServiceResource
-    list_display = ('service_id', 'title', 'price', 'created_at', 'updated_at', 'get_price_display', 'get_master_link')
+    list_display = ('service_id', 'title', 'category', 'price', 'created_at', 'updated_at', 'get_price_display', 'get_master_link')
     list_display_links = ('service_id', 'title')
-    list_filter = ('created_at', 'updated_at', 'price')
+    list_filter = ('category', 'created_at', 'updated_at', 'price')
     search_fields = ('title', 'description')
     readonly_fields = ('service_id', 'created_at', 'updated_at')
     date_hierarchy = 'created_at'
@@ -130,7 +130,7 @@ class ServiceAdmin(ImportExportModelAdmin):
     inlines = [MasterServiceInline]
     fieldsets = (
         ('Основная информация', {
-            'fields': ('title', 'description', 'price')
+            'fields': ('title', 'description', 'price', 'category')
         }),
         ('Связанные услуги', {
             'fields': ('related_services',),

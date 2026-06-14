@@ -1,0 +1,343 @@
+{
+  "info": {
+    "name": "LUMÉ Salon API",
+    "description": "REST API салона красоты LUMÉ. Переменные: base_url, auth_token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "auth_token",
+      "value": ""
+    }
+  ],
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {"key": "key", "value": "Authorization", "type": "string"},
+      {"key": "value", "value": "Token {{auth_token}}", "type": "string"}
+    ]
+  },
+  "item": [
+    {
+      "name": "Services",
+      "item": [
+        {
+          "name": "List all services",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/services/"
+          }
+        },
+        {
+          "name": "List services with popularity (context)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/services/?include_popularity=true",
+              "host": ["{{base_url}}"],
+              "path": ["api", "services", ""],
+              "query": [
+                {"key": "include_popularity", "value": "true"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter by price range",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/services/?min_price=500&max_price=3000",
+              "host": ["{{base_url}}"],
+              "path": ["api", "services", ""],
+              "query": [
+                {"key": "min_price", "value": "500"},
+                {"key": "max_price", "value": "3000"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter by category",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/services/?category=haircut",
+              "host": ["{{base_url}}"],
+              "path": ["api", "services", ""],
+              "query": [
+                {"key": "category", "value": "haircut"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter by master",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/services/?master=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "services", ""],
+              "query": [
+                {"key": "master", "value": "1"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get service by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/services/1/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Masters",
+      "item": [
+        {
+          "name": "List all masters (with annotations)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/masters/"
+          }
+        },
+        {
+          "name": "Filter by experience",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/masters/?min_experience=3",
+              "host": ["{{base_url}}"],
+              "path": ["api", "masters", ""],
+              "query": [
+                {"key": "min_experience", "value": "3"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get master by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/masters/1/"
+          }
+        },
+        {
+          "name": "Add service to master",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Token {{auth_token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"service_id\": 1\n}"
+            },
+            "url": "{{base_url}}/api/masters/32/add_service/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "List all bookings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/bookings/"
+          }
+        },
+        {
+          "name": "My bookings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/bookings/?my_bookings=true",
+              "host": ["{{base_url}}"],
+              "path": ["api", "bookings", ""],
+              "query": [
+                {"key": "my_bookings", "value": "true"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter by status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/bookings/?status=pending",
+              "host": ["{{base_url}}"],
+              "path": ["api", "bookings", ""],
+              "query": [
+                {"key": "status", "value": "pending"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create booking (BL validation)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Token {{auth_token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user\": 1,\n  \"master\": 1,\n  \"service\": 1,\n  \"appointment_datetime\": \"2026-12-01T14:00:00Z\",\n  \"status\": \"pending\"\n}"
+            },
+            "url": "{{base_url}}/api/bookings/"
+          }
+        },
+        {
+          "name": "Create booking - invalid (past date)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user\": 1,\n  \"master\": 1,\n  \"service\": 1,\n  \"appointment_datetime\": \"2020-01-01T10:00:00Z\",\n  \"status\": \"pending\"\n}"
+            },
+            "url": "{{base_url}}/api/bookings/"
+          }
+        },
+        {
+          "name": "Booking statistics (annotations)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/bookings/statistics/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reviews",
+      "item": [
+        {
+          "name": "List all reviews",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/reviews/"
+          }
+        },
+        {
+          "name": "Filter by master",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/?master=1",
+              "host": ["{{base_url}}"],
+              "path": ["api", "reviews", ""],
+              "query": [
+                {"key": "master", "value": "1"}
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create review (BL validation)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Token {{auth_token}}"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user\": 1,\n  \"master\": 1,\n  \"rating\": 5,\n  \"comment\": \"Отличный мастер!\"\n}"
+            },
+            "url": "{{base_url}}/api/reviews/"
+          }
+        },
+        {
+          "name": "Create review - invalid rating",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user\": 1,\n  \"master\": 1,\n  \"rating\": 0,\n  \"comment\": \"Тест\"\n}"
+            },
+            "url": "{{base_url}}/api/reviews/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Get auth token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.collectionVariables.set('auth_token', data.token);",
+                  "    console.log('Token saved:', data.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"}
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"123123\"\n}"
+            },
+            "url": "{{base_url}}/api/auth/token/"
+          }
+        },
+        {
+          "name": "Logout (delete token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {"key": "Authorization", "value": "Token {{auth_token}}"}
+            ],
+            "url": "{{base_url}}/api/auth/logout/"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -6,6 +6,7 @@ app_name = 'salon'
 urlpatterns = [
     # Главная страница
     path('', views.home, name='home'),
+    path('sentry-debug/', views.sentry_debug_view, name='sentry_debug'),
     
     # Авторизация
     path('login/', views.login_view, name='login'),

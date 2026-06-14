@@ -1,27 +1,82 @@
-from django.shortcuts import render, redirect, get_object_or_404
+"""Представления веб-интерфейса салона LUMÉ."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.forms import AuthenticationForm
-from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView, FormView
+from django.contrib.auth.models import AbstractBaseUser, AnonymousUser
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
-from .models import Booking, User, Master
-from .forms import BookingForm, CustomUserCreationForm, BookingStatusUpdateForm
+from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
+
+from salon.forms import BookingForm, BookingStatusUpdateForm, CustomUserCreationForm
+from salon.models import Booking, Master, User
 
 
-def is_admin(user):
-    """Проверка, является ли пользователь админом"""
+def is_admin(user: AbstractBaseUser | AnonymousUser) -> bool:
+    """
+    Проверяет, является ли пользователь администратором.
+
+    Args:
+        user: Django-пользователь.
+
+    Returns:
+        True, если пользователь авторизован и is_staff.
+    """
     return user.is_authenticated and user.is_staff
 
 
-def home(request):
-    """Главная страница"""
+def home(request: HttpRequest) -> HttpResponse:
+    """
+    Главная страница салона.
+
+    Args:
+        request: HTTP-запрос.
+
+    Returns:
+        Отрендеренный шаблон home.html.
+    """
     return render(request, 'salon/home.html')
 
 
-def register_view(request):
-    """Регистрация нового пользователя"""
+def sentry_debug_view(request: HttpRequest) -> HttpResponse:
+    """
+    Вызывает тестовую ошибку (ZeroDivisionError) для отправки в Sentry.
+
+    Доступно только при DEBUG=True.
+
+    Args:
+        request: HTTP-запрос.
+
+    Returns:
+        Не возвращает — всегда выбрасывает исключение.
+
+    Raises:
+        ZeroDivisionError: Тестовая ошибка для Sentry.
+    """
+    if not settings.DEBUG:
+        from django.http import HttpResponseNotFound
+        return HttpResponseNotFound('Not found')
+    _ = 1 / 0  # noqa
+    return render(request, 'salon/home.html')
+
+
+def register_view(request: HttpRequest) -> HttpResponse:
+    """
+    Регистрация нового пользователя.
+
+    Args:
+        request: HTTP-запрос.
+
+    Returns:
+        Форма регистрации или редирект после успеха.
+    """
     if request.method == 'POST':
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
@@ -34,8 +89,16 @@ def register_view(request):
     return render(request, 'salon/register.html', {'form': form})
 
 
-def login_view(request):
-    """Вход пользователя"""
+def login_view(request: HttpRequest) -> HttpResponse:
+    """
+    Вход пользователя в систему.
+
+    Args:
+        request: HTTP-запрос.
+
+    Returns:
+        Форма входа или редирект после успеха.
+    """
     if request.method == 'POST':
         form = AuthenticationForm(request, data=request.POST)
         if form.is_valid():
@@ -48,8 +111,16 @@ def login_view(request):
     return render(request, 'salon/login.html', {'form': form})
 
 
-def logout_view(request):
-    """Выход пользователя"""
+def logout_view(request: HttpRequest) -> HttpResponseRedirect:
+    """
+    Выход пользователя из системы.
+
+    Args:
+        request: HTTP-запрос.
+
+    Returns:
+        Редирект на список записей.
+    """
     logout(request)
     messages.info(request, 'Вы вышли из системы')
     return redirect('salon:booking_list')

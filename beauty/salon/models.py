@@ -71,11 +71,29 @@ class Image(models.Model):
 
 class Service(models.Model):
     """Модель услуги"""
+    CATEGORY_CHOICES = [
+        ('haircut', 'Стрижка'),
+        ('coloring', 'Окрашивание'),
+        ('manicure', 'Маникюр'),
+        ('facial', 'Уход за лицом'),
+        ('other', 'Другое'),
+    ]
+
     service_id = models.AutoField(primary_key=True, verbose_name='ID услуги')
     title = models.CharField(max_length=255, verbose_name='Название')
     description = models.TextField(verbose_name='Описание')
-    price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Цена')
-    # Дополнительное поле для демонстрации filter_horizontal
+    price = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        verbose_name='Цена',
+        validators=[MinValueValidator(0.01)],
+    )
+    category = models.CharField(
+        max_length=20,
+        choices=CATEGORY_CHOICES,
+        default='other',
+        verbose_name='Категория',
+    )
     related_services = models.ManyToManyField(
         'self',
         blank=True,

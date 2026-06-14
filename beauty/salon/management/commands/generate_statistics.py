@@ -76,7 +76,7 @@ class Command(BaseCommand):
             'new_users': User.objects.filter(created_at__gte=thirty_days_ago).count(),
         }
         
-        # Сложный Q-запрос: записи в ближайшие 7 дней
+        # Записи в ближайшие 7 дней
         future_date = timezone.now() + timedelta(days=7)
         stats['upcoming'] = {
             'next_7_days': Booking.objects.filter(

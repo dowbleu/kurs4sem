@@ -15,11 +15,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Копирование проекта
 COPY . .
 
-# Создание директорий для статики и медиа
-RUN mkdir -p /app/staticfiles /app/media
+RUN mkdir -p /app/staticfiles /app/media && chmod +x deploy/entrypoint.sh
 
-# Ожидание готовности базы данных и выполнение миграций
-CMD python manage.py migrate --noinput && \
-    python manage.py collectstatic --noinput && \
-    python manage.py runserver 0.0.0.0:8000
+ENTRYPOINT ["/app/deploy/entrypoint.sh"]
+CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
 
